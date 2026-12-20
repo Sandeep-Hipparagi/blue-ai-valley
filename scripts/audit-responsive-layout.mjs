@@ -53,13 +53,18 @@ async function auditProfile(browser, profile) {
     hasTouch: profile.isTouch,
     deviceScaleFactor: profile.isTouch ? 2 : 1,
   });
-  const page = await context.newPage();
+  let page = await context.newPage();
+  page.setDefaultTimeout(90000);
+  page.setDefaultNavigationTimeout(90000);
 
   const consoleErrors = [];
-  page.on('console', (msg) => {
-    if (msg.type() === 'error') consoleErrors.push(msg.text());
-  });
-  page.on('pageerror', (err) => consoleErrors.push(err.message));
+  const attachErrorListeners = (targetPage) => {
+    targetPage.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+    targetPage.on('pageerror', (err) => consoleErrors.push(err.message));
+  };
+  attachErrorListeners(page);
 
   try {
     // -----------------------------------------------------------------------
@@ -131,13 +136,18 @@ async function auditProfile(browser, profile) {
     if (preloadFailures.length > 0 || process.env.AUDIT_SCREENSHOTS === '1') {
       await page.screenshot({
         path: path.join(OUT_DIR, `${profile.name}-preload.png`),
-        timeout: 60000,
+        timeout: 90000,
       });
     }
+    await page.close();
 
     // -----------------------------------------------------------------------
     // 2. LOADED STATE AUDIT (/) + CLS MEASUREMENT
     // -----------------------------------------------------------------------
+    page = await context.newPage();
+    page.setDefaultTimeout(90000);
+    page.setDefaultNavigationTimeout(90000);
+    attachErrorListeners(page);
     await page.addInitScript(() => {
       window.__clsTotal = 0;
       try {
@@ -314,7 +324,7 @@ async function runAudit() {
     launchArgs.push('--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader');
   }
 
-  const concurrency = Math.max(1, Math.min(4, Number(process.env.AUDIT_CONCURRENCY) || 3));
+  const concurrency = Math.max(1, Math.min(4, Number(process.env.AUDIT_CONCURRENCY) || 2));
   const results = new Array(PROFILES.length);
   let nextIdx = 0;
 

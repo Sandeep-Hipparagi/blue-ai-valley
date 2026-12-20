@@ -105,7 +105,7 @@ jobs:
 
       - name: Serve app and run 8-viewport responsive audit
         env:
-          AUDIT_CONCURRENCY: '3'
+          AUDIT_CONCURRENCY: '2'
         run: |
           PORT=3090 node server.js &
           SERVER_PID=$!
