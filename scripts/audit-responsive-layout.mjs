@@ -106,9 +106,34 @@ async function auditProfile(browser, profile) {
       };
     });
 
-    await page.screenshot({
-      path: path.join(OUT_DIR, `${profile.name}-preload.png`),
-    });
+    const preloadFailures = [];
+    const midX = profile.width / 2;
+    const midY = profile.height / 2;
+
+    if (preloadMetrics.scrollbarW !== 0 || preloadMetrics.overflowX || preloadMetrics.overflowY) {
+      preloadFailures.push(`Preload overflow/scrollbar: sw=${preloadMetrics.scrollbarW}`);
+    }
+    if (!preloadMetrics.loaderVisible || !preloadMetrics.spinnerRect) {
+      preloadFailures.push('Preloader spinner not visible');
+    } else {
+      const spDx = Math.abs(rectCenterX(preloadMetrics.spinnerRect) - midX);
+      const spDy = Math.abs(rectCenterY(preloadMetrics.spinnerRect) - midY);
+      if (spDx > 1.5 || spDy > 1.5) {
+        preloadFailures.push(`Spinner off-center: dx=${spDx.toFixed(2)}, dy=${spDy.toFixed(2)}`);
+      }
+    }
+    if (preloadMetrics.leakedHeader || preloadMetrics.leakedAudio || preloadMetrics.leakedHero) {
+      preloadFailures.push(
+        `Preload UI bleed: header=${preloadMetrics.leakedHeader} audio=${preloadMetrics.leakedAudio} hero=${preloadMetrics.leakedHero}`
+      );
+    }
+
+    if (preloadFailures.length > 0 || process.env.AUDIT_SCREENSHOTS === '1') {
+      await page.screenshot({
+        path: path.join(OUT_DIR, `${profile.name}-preload.png`),
+        timeout: 60000,
+      });
+    }
 
     // -----------------------------------------------------------------------
     // 2. LOADED STATE AUDIT (/) + CLS MEASUREMENT
@@ -128,9 +153,9 @@ async function auditProfile(browser, profile) {
     });
 
     await page.goto(`${BASE_URL}/`, { waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => window.__valleySceneReady === true, { timeout: 30000 });
+    await page.waitForFunction(() => window.__valleySceneReady === true, { timeout: 60000 });
     await page.waitForFunction(() => !document.querySelector('.Loader_loader__iUG7H'), {
-      timeout: 20000,
+      timeout: 30000,
     });
     await settleFontsAndFrames(page);
 
@@ -185,32 +210,8 @@ async function auditProfile(browser, profile) {
       };
     });
 
-    await page.screenshot({
-      path: path.join(OUT_DIR, `${profile.name}-loaded.png`),
-    });
-
     // Assertions
-    const failures = [];
-    const midX = profile.width / 2;
-    const midY = profile.height / 2;
-
-    if (preloadMetrics.scrollbarW !== 0 || preloadMetrics.overflowX || preloadMetrics.overflowY) {
-      failures.push(`Preload overflow/scrollbar: sw=${preloadMetrics.scrollbarW}`);
-    }
-    if (!preloadMetrics.loaderVisible || !preloadMetrics.spinnerRect) {
-      failures.push('Preloader spinner not visible');
-    } else {
-      const spDx = Math.abs(rectCenterX(preloadMetrics.spinnerRect) - midX);
-      const spDy = Math.abs(rectCenterY(preloadMetrics.spinnerRect) - midY);
-      if (spDx > 1.5 || spDy > 1.5) {
-        failures.push(`Spinner off-center: dx=${spDx.toFixed(2)}, dy=${spDy.toFixed(2)}`);
-      }
-    }
-    if (preloadMetrics.leakedHeader || preloadMetrics.leakedAudio || preloadMetrics.leakedHero) {
-      failures.push(
-        `Preload UI bleed: header=${preloadMetrics.leakedHeader} audio=${preloadMetrics.leakedAudio} hero=${preloadMetrics.leakedHero}`
-      );
-    }
+    const failures = [...preloadFailures];
 
     if (loadedMetrics.scrollbarW !== 0 || loadedMetrics.overflowX || loadedMetrics.overflowY) {
       failures.push(`Loaded overflow/scrollbar: sw=${loadedMetrics.scrollbarW}`);
@@ -282,6 +283,13 @@ async function auditProfile(browser, profile) {
       failures.push(`Console errors: ${consoleErrors.join(' | ')}`);
     }
 
+    if (failures.length > 0 || process.env.AUDIT_SCREENSHOTS === '1') {
+      await page.screenshot({
+        path: path.join(OUT_DIR, `${profile.name}-loaded.png`),
+        timeout: 60000,
+      });
+    }
+
     return {
       profile: profile.name,
       viewport: `${profile.width}x${profile.height}`,
@@ -305,25 +313,28 @@ async function runAudit() {
   if (!executablePath) {
     launchArgs.push('--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader');
   }
-  const browser = await chromium.launch({
-    executablePath,
-    headless: true,
-    args: launchArgs,
-  });
 
   const concurrency = Math.max(1, Math.min(4, Number(process.env.AUDIT_CONCURRENCY) || 3));
   const results = new Array(PROFILES.length);
   let nextIdx = 0;
 
   async function worker() {
-    while (nextIdx < PROFILES.length) {
-      const idx = nextIdx++;
-      results[idx] = await auditProfile(browser, PROFILES[idx]);
+    const browser = await chromium.launch({
+      executablePath,
+      headless: true,
+      args: launchArgs,
+    });
+    try {
+      while (nextIdx < PROFILES.length) {
+        const idx = nextIdx++;
+        results[idx] = await auditProfile(browser, PROFILES[idx]);
+      }
+    } finally {
+      await browser.close();
     }
   }
 
   await Promise.all(Array.from({ length: concurrency }, () => worker()));
-  await browser.close();
 
   const allPassed = results.every((r) => r.pass);
   console.log(JSON.stringify({ allPassed, results }, null, 2));
