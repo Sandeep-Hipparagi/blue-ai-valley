@@ -1,0 +1,38 @@
+{
+  "name": "bluepatterns-ai-valley",
+  "version": "1.0.0",
+  "description": "BluePatterns AI — Real-time procedural 3D WebGL blue-wildflower valley experience featuring custom atmospheric shaders, GPU-instanced flora, spline camera navigation, HRTF spatial acoustics, and responsive UI.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && node scripts/build.mjs",
+    "audit:layout": "node scripts/audit-responsive-layout.mjs",
+    "capture:media": "node scripts/capture-showcase.mjs",
+    "verify": "npm run typecheck && npm run build && npm run audit:layout"
+  },
+  "keywords": [
+    "threejs",
+    "webgl",
+    "webgl2",
+    "glsl",
+    "procedural-3d",
+    "spatial-audio",
+    "hrtf",
+    "bluepatterns-ai",
+    "interactive-3d",
+    "playwright"
+  ],
+  "author": "BluePatterns AI",
+  "license": "MIT",
+  "dependencies": {
+    "@types/three": "^0.187.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.1",
+    "typescript": "^7.0.2"
+  }
+}

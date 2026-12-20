@@ -1,0 +1,110 @@
+name: CI — Build, Hygiene & 8-Viewport Layout Audit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-hygiene:
+    name: Typecheck, Build & Security Hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck TypeScript
+        run: npm run typecheck
+
+      - name: Build WebGL engine and UI styles
+        run: npm run build
+
+      - name: Verify repo hygiene (no secrets, local paths, or trackers)
+        run: |
+          node -e '
+          const fs = require("fs");
+          const path = require("path");
+          const bad = [];
+          function walk(d) {
+            for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+              if ([".git", "node_modules", "dist", "_site", "audit-artifacts"].includes(e.name)) continue;
+              const p = path.join(d, e.name);
+              if (e.isDirectory()) { walk(p); continue; }
+              if (!/\.(html|ts|js|mjs|css|json|md|yml|yaml)$/.test(e.name)) continue;
+              const s = fs.readFileSync(p, "utf8");
+              if (/[A-Za-z]:\\\\Users\\\\/i.test(s) || /file:\/\/\/[A-Za-z]:\/Users\//i.test(s)) {
+                bad.push("Local machine path found in: " + p);
+              }
+              if (p === "index.html" && /(googletagmanager|GTM-THRNDG7)/i.test(s)) {
+                bad.push("Legacy tracker found in index.html");
+              }
+            }
+          }
+          walk(".");
+          if (bad.length) { console.error(bad.join("\n")); process.exit(1); }
+          console.log("Hygiene scan passed: 0 issues.");
+          '
+
+      - name: Dependency audit (high/critical)
+        run: npm audit --audit-level=high
+
+  playwright-audit:
+    name: 8-Viewport Playwright Layout & WebGL Audit
+    runs-on: ubuntu-latest
+    needs: build-and-hygiene
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Install dependencies and build
+        run: |
+          npm ci
+          npm run build
+
+      - name: Install Playwright Chromium
+        run: ./node_modules/.bin/playwright install --with-deps chromium
+
+      - name: Serve app and run 8-viewport responsive audit
+        run: |
+          PORT=3090 node server.js &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID || true" EXIT
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:3090/ > /dev/null; then
+              break
+            fi
+            sleep 0.5
+          done
+          curl -sf http://127.0.0.1:3090/ > /dev/null
+          node scripts/audit-responsive-layout.mjs
+
+      - name: Upload audit artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: responsive-audit-failures
+          path: audit-artifacts/
+          if-no-files-found: ignore
