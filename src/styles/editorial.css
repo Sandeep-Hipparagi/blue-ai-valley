@@ -121,7 +121,24 @@ body {
   box-sizing: border-box !important;
 }
 
-/* Column 1: BluePatterns AI wordmark */
+/* Column 1: BluePatterns AI wordmark — pure floating typography, zero background shade */
+.z-Header,
+.z-Header > div,
+.z-Header > div > div:nth-child(1),
+[aria-label="Home"],
+[aria-label="Home"] svg,
+[aria-label="Home"] text {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+  border: none !important;
+  filter: none !important;
+  text-shadow: none !important;
+}
+
 .z-Header > div > div:nth-child(1) {
   justify-self: start !important;
   width: auto !important;
@@ -137,8 +154,7 @@ body {
   min-height: 44px !important;
   white-space: nowrap !important;
   color: var(--valley-text-primary) !important;
-  text-shadow: 0 2px 16px rgba(3, 25, 91, 0.45);
-  transition: opacity 0.3s ease, transform 0.3s ease;
+  transition: opacity 0.3s ease;
 }
 
 [aria-label="Home"]:hover {
@@ -151,6 +167,7 @@ body {
   width: auto !important;
   display: block !important;
   transform: translateY(1px) !important;
+  fill: var(--valley-text-primary) !important;
 }
 
 @media (max-width: 480px) {
@@ -354,7 +371,7 @@ body {
   }
 }
 
-/* 3. Unified Bottom Action Stack (Audio Button + Explore our work CTA) --- */
+/* 3. Unified Bottom Action Stack (Audio Button + CTA + Partner Harness Strip) */
 .FlowerValleyText_cta__3mukC {
   grid-row: 3 !important;
   align-self: end !important;
@@ -363,19 +380,20 @@ body {
   bottom: auto !important;
   left: auto !important;
   margin-bottom: 0 !important;
-  width: auto !important;
+  width: 100% !important;
+  max-width: 100% !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
   justify-content: flex-end !important;
-  gap: clamp(10px, 1.8dvh, 18px) !important;
+  gap: clamp(8px, 1.5dvh, 14px) !important;
   z-index: 1 !important;
   pointer-events: none !important;
 }
 
 @media (max-height: 500px) {
   .FlowerValleyText_cta__3mukC {
-    gap: 8px !important;
+    gap: 6px !important;
   }
 }
 
@@ -500,7 +518,10 @@ body {
 
 body:has(.Loader_loader__iUG7H) .z-Header,
 body:has(.Loader_loader__iUG7H) #gladeye-audio-btn,
-body:has(.Loader_loader__iUG7H) .FlowerValley_textContainer__PZdtA {
+body:has(.Loader_loader__iUG7H) .FlowerValley_textContainer__PZdtA,
+body:has(.Loader_loader__iUG7H) #harness-partner-footer,
+body:has(nav) #harness-partner-footer,
+body:has([class*="Menu_menu"]) #harness-partner-footer {
   opacity: 0 !important;
   visibility: hidden !important;
   pointer-events: none !important;
@@ -521,7 +542,457 @@ body:has(.Loader_loader__iUG7H) main {
   user-select: none;
 }
 
-/* 5. Reduced Motion Support ------------------------------------------------ */
+/* 5. Immersive Partner Agent Harness Footer -------------------------------- */
+.harness-partner-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  max-width: min(100%, 1180px);
+  margin-top: 2px;
+  pointer-events: auto;
+}
+
+.harness-partner-label {
+  font-family: Soehne, ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(203, 233, 253, 0.62);
+  text-shadow: 0 1px 8px rgba(3, 25, 91, 0.55);
+  user-select: none;
+  line-height: 1.2;
+}
+
+.harness-partner-strip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: clamp(4px, 0.65vw, 10px);
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  scroll-snap-type: x proximity;
+  padding: 2px 4px;
+  box-sizing: border-box;
+}
+
+.harness-partner-strip::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  .harness-partner-strip {
+    justify-content: flex-start;
+    max-width: calc(100vw - 2 * var(--ui-pad-x));
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+    padding-inline: 12px;
+  }
+}
+
+.harness-partner-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 5px 10px;
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.78);
+  font-family: Soehne, ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  scroll-snap-align: center;
+  cursor: pointer;
+  text-shadow: 0 1px 10px rgba(3, 25, 91, 0.75), 0 0 3px rgba(3, 25, 91, 0.5);
+  transition: color 0.25s ease, background-color 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+}
+
+@media (pointer: coarse), (max-width: 1023px) {
+  .harness-partner-btn {
+    min-height: 44px;
+    padding: 8px 12px;
+  }
+}
+
+.harness-partner-btn:hover,
+.harness-partner-btn:focus-visible {
+  color: #ffffff;
+  background: rgba(203, 233, 253, 0.16);
+  border-color: rgba(203, 233, 253, 0.28);
+  transform: translateY(-1px);
+  outline: none;
+}
+
+.harness-partner-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.harness-partner-icon svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.harness-landscape-trigger {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 9999px;
+  background: var(--valley-glass-surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--valley-glass-border);
+  color: var(--valley-text-primary);
+  font-family: Soehne, ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+@media (max-height: 500px) {
+  .harness-partner-label,
+  .harness-partner-strip {
+    display: none;
+  }
+  .harness-landscape-trigger {
+    display: inline-flex;
+  }
+}
+
+/* 6. Interactive "Operate with Harness" Glassmorphic QuickStart Modal ------ */
+.harness-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-menu-drawer);
+  display: grid;
+  place-items: center;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: rgba(3, 25, 91, 0.72);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-sizing: border-box;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+
+.harness-modal-backdrop[hidden] {
+  display: none;
+}
+
+.harness-modal-backdrop.is-open {
+  opacity: 1;
+}
+
+.harness-modal-dialog {
+  width: min(940px, 100%);
+  max-height: min(88dvh, 760px);
+  display: flex;
+  flex-direction: column;
+  background: rgba(11, 44, 177, 0.34);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(203, 233, 253, 0.24);
+  border-radius: 20px;
+  box-shadow: 0 24px 72px rgba(3, 25, 91, 0.62);
+  color: #ffffff;
+  overflow: hidden;
+  font-family: Soehne, ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+.harness-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid rgba(203, 233, 253, 0.14);
+}
+
+.harness-modal-kicker {
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: var(--valley-horizon-ice);
+  opacity: 0.85;
+  margin-bottom: 2px;
+}
+
+.harness-modal-title {
+  margin: 0;
+  font-family: Epicene, ui-serif, Georgia, serif;
+  font-weight: 300;
+  font-size: clamp(1.2rem, 2.2vw, 1.6rem);
+  line-height: 1.15;
+  color: #ffffff;
+}
+
+.harness-modal-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 9999px;
+  border: 1px solid rgba(203, 233, 253, 0.24);
+  background: rgba(3, 25, 91, 0.42);
+  color: #ffffff;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.harness-modal-close:hover,
+.harness-modal-close:focus-visible {
+  background: rgba(55, 129, 252, 0.42);
+  border-color: rgba(203, 233, 253, 0.58);
+  outline: none;
+}
+
+.harness-modal-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 20px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid rgba(203, 233, 253, 0.12);
+  background: rgba(3, 25, 91, 0.24);
+}
+
+@media (min-width: 768px) {
+  .harness-modal-tabs {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
+
+.harness-modal-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.harness-modal-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 11px;
+  border-radius: 9999px;
+  border: 1px solid rgba(203, 233, 253, 0.16);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.harness-modal-tab:hover,
+.harness-modal-tab:focus-visible {
+  color: #ffffff;
+  border-color: rgba(203, 233, 253, 0.45);
+  outline: none;
+}
+
+.harness-modal-tab.is-active {
+  background: #ffffff;
+  color: var(--valley-zenith-deep);
+  border-color: #ffffff;
+}
+
+.harness-tab-icon {
+  display: inline-flex;
+  width: 14px;
+  height: 14px;
+}
+
+.harness-tab-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.harness-modal-body {
+  padding: 16px 20px 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.harness-detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.harness-detail-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.harness-detail-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(3, 25, 91, 0.48);
+  border: 1px solid rgba(203, 233, 253, 0.24);
+  color: var(--valley-horizon-ice);
+  flex-shrink: 0;
+}
+
+.harness-detail-logo svg {
+  width: 22px;
+  height: 22px;
+}
+
+.harness-detail-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.harness-detail-tagline {
+  font-size: 12.5px;
+  color: rgba(203, 233, 253, 0.84);
+  margin-top: 2px;
+}
+
+.harness-detail-links {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.harness-ext-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 9999px;
+  border: 1px solid rgba(203, 233, 253, 0.26);
+  background: rgba(3, 25, 91, 0.36);
+  color: var(--valley-horizon-ice);
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.harness-ext-link:hover,
+.harness-ext-link:focus-visible {
+  background: rgba(55, 129, 252, 0.34);
+  border-color: rgba(203, 233, 253, 0.56);
+  color: #ffffff;
+  outline: none;
+}
+
+.harness-code-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.harness-section-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.harness-section-title {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--valley-horizon-ice);
+}
+
+.harness-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 9999px;
+  border: 1px solid rgba(203, 233, 253, 0.32);
+  background: rgba(3, 25, 91, 0.5);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.harness-copy-btn.is-primary {
+  background: #ffffff;
+  color: var(--valley-zenith-deep);
+  border-color: #ffffff;
+}
+
+.harness-copy-btn:hover,
+.harness-copy-btn:focus-visible {
+  border-color: var(--valley-horizon-ice);
+  outline: none;
+}
+
+.harness-copy-btn.is-copied {
+  background: var(--valley-horizon-ice);
+  color: var(--valley-zenith-deep);
+  border-color: var(--valley-horizon-ice);
+}
+
+.harness-code-block {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(203, 233, 253, 0.16);
+  background: rgba(3, 25, 91, 0.66);
+  color: #e6f4fe;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.harness-prompt-block {
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+/* 7. Reduced Motion Support ------------------------------------------------ */
 @media (prefers-reduced-motion: reduce) {
   .Loader_loader__iUG7H .Loader_spinner__lGyv4 {
     animation-duration: 28s !important;
@@ -530,6 +1001,8 @@ body:has(.Loader_loader__iUG7H) main {
   .FlowerValleyText_cta__3mukC .Button_filled__HP3yZ,
   .AudioControl_audioButton,
   .AudioControl_audioButton__Gj5AZ,
+  .harness-partner-btn,
+  .harness-modal-backdrop,
   [aria-label="About"] img {
     transition: none !important;
   }

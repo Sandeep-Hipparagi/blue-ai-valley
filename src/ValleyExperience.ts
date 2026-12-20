@@ -17,6 +17,7 @@ import { BotanicalScatter } from './flora/BotanicalScatter';
 import { SplineCameraRig } from './camera/SplineCameraRig';
 import { SpatialValleyAudio } from './audio/SpatialValleyAudio';
 import { QualityTier, ValleyPostProcessing } from './postprocessing/ValleyPostProcessing';
+import { HarnessPartnerOverlay } from './ui/HarnessPartnerOverlay';
 
 export interface GladeyeExperienceCallbacks {
   onLoaded?: () => void;
@@ -41,6 +42,7 @@ export class ValleyExperience {
   private readonly spatialAudio: SpatialValleyAudio;
   private readonly postProcessing: ValleyPostProcessing;
   private readonly lightingRig: LightingRigHandles;
+  private readonly harnessOverlay: HarnessPartnerOverlay;
 
   private readonly pointerNdc = new THREE.Vector2(0, 0);
   private readonly raycaster = new THREE.Raycaster();
@@ -124,6 +126,7 @@ export class ValleyExperience {
     );
 
     this.spatialAudio = new SpatialValleyAudio();
+    this.harnessOverlay = new HarnessPartnerOverlay();
     this.bindAudioButton();
 
     window.addEventListener('resize', this.handleResize);
@@ -243,14 +246,17 @@ export class ValleyExperience {
     btn.addEventListener('click', this.onAudioBtnClick);
     this.syncAudioButtonState(false);
 
-    // Mount audio toggle cleanly inside the unified bottom action stack above "Explore our work"
+    // Mount audio toggle above "Explore our work" and partner harness footer cleanly below CTA
     const mountInBottomStack = (): boolean => {
       const stack = document.querySelector<HTMLElement>('.FlowerValleyText_cta__3mukC');
-      if (stack && btn.parentElement !== stack) {
-        stack.prepend(btn);
+      if (stack) {
+        if (btn.parentElement !== stack) {
+          stack.prepend(btn);
+        }
+        this.harnessOverlay.mountIntoStack(stack);
         return true;
       }
-      return Boolean(stack);
+      return false;
     };
 
     if (!mountInBottomStack()) {
@@ -433,6 +439,7 @@ export class ValleyExperience {
     this.valleyMist.dispose();
     this.pollenMotes.dispose();
     this.lightingRig.dispose();
+    this.harnessOverlay.dispose();
     this.renderer.dispose();
     if (this.renderer.domElement.parentNode) {
       this.renderer.domElement.parentNode.removeChild(this.renderer.domElement);

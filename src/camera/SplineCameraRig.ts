@@ -111,17 +111,20 @@ export class SplineCameraRig {
   }
 
   private onWheel = (e: WheelEvent): void => {
+    if (document.body.dataset.harnessModalOpen === 'true') return;
     // Unbounded forward/backward scrolling across infinite valley loops
     this.targetProgress += e.deltaY * 0.00032;
   };
 
   private onTouchStart = (e: TouchEvent): void => {
+    if (document.body.dataset.harnessModalOpen === 'true') return;
     if (e.touches.length > 0) {
       this.touchLastY = e.touches[0].clientY;
     }
   };
 
   private onTouchMove = (e: TouchEvent): void => {
+    if (document.body.dataset.harnessModalOpen === 'true') return;
     if (e.touches.length > 0 && this.touchLastY !== null) {
       const dy = this.touchLastY - e.touches[0].clientY;
       this.touchLastY = e.touches[0].clientY;

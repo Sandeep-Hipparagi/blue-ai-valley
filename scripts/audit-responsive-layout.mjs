@@ -89,6 +89,7 @@ async function auditProfile(browser, profile) {
       const header = document.querySelector('.z-Header');
       const audioBtn = document.querySelector('#gladeye-audio-btn');
       const heroText = document.querySelector('.FlowerValley_textContainer__PZdtA');
+      const harnessFooter = document.querySelector('#harness-partner-footer');
 
       const isVisible = (el) => {
         if (!el) return false;
@@ -108,6 +109,7 @@ async function auditProfile(browser, profile) {
         leakedHeader: isVisible(header),
         leakedAudio: isVisible(audioBtn),
         leakedHero: isVisible(heroText),
+        leakedHarnessFooter: isVisible(harnessFooter),
       };
     });
 
@@ -127,9 +129,14 @@ async function auditProfile(browser, profile) {
         preloadFailures.push(`Spinner off-center: dx=${spDx.toFixed(2)}, dy=${spDy.toFixed(2)}`);
       }
     }
-    if (preloadMetrics.leakedHeader || preloadMetrics.leakedAudio || preloadMetrics.leakedHero) {
+    if (
+      preloadMetrics.leakedHeader ||
+      preloadMetrics.leakedAudio ||
+      preloadMetrics.leakedHero ||
+      preloadMetrics.leakedHarnessFooter
+    ) {
       preloadFailures.push(
-        `Preload UI bleed: header=${preloadMetrics.leakedHeader} audio=${preloadMetrics.leakedAudio} hero=${preloadMetrics.leakedHero}`
+        `Preload UI bleed: header=${preloadMetrics.leakedHeader} audio=${preloadMetrics.leakedAudio} hero=${preloadMetrics.leakedHero} harnessFooter=${preloadMetrics.leakedHarnessFooter}`
       );
     }
 
@@ -163,10 +170,15 @@ async function auditProfile(browser, profile) {
     });
 
     await page.goto(`${BASE_URL}/`, { waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => window.__valleySceneReady === true, { timeout: 60000 });
-    await page.waitForFunction(() => !document.querySelector('.Loader_loader__iUG7H'), {
-      timeout: 30000,
-    });
+    await page.waitForFunction(
+      () =>
+        Boolean(
+          window.__valleySceneReady === true &&
+          !document.querySelector('.Loader_loader__iUG7H') &&
+          document.querySelector('#harness-partner-footer')
+        ),
+      { timeout: 60000 }
+    );
     await settleFontsAndFrames(page);
 
     const loadedMetrics = await page.evaluate(() => {
@@ -183,6 +195,20 @@ async function auditProfile(browser, profile) {
         return { x: r.x, y: r.y, width: r.width, height: r.height, right: r.right, bottom: r.bottom };
       };
 
+      const homeLinkEl = document.querySelector('[aria-label="Home"]');
+      const homeTextEl = document.querySelector('[aria-label="Home"] text');
+      const homeColEl = document.querySelector('.z-Header > div > div:nth-child(1)');
+      const wordmarkStyles = [homeColEl, homeLinkEl, homeTextEl].map((el) => {
+        if (!el) return null;
+        const cs = getComputedStyle(el);
+        return {
+          bg: cs.backgroundColor,
+          backdrop: cs.backdropFilter,
+          boxShadow: cs.boxShadow,
+          textShadow: cs.textShadow,
+        };
+      });
+
       const homeLink = box('[aria-label="Home"]');
       const menuBtn = box('.Header_button__qn2Wj');
       const aboutLink = box('[aria-label="About"]');
@@ -192,6 +218,8 @@ async function auditProfile(browser, profile) {
       const audioBtn = box('#gladeye-audio-btn');
       const audioSvg = box('#gladeye-audio-btn .audio-equalizer-svg');
       const ctaBtn = box('.FlowerValleyText_cta__3mukC .Button_filled__HP3yZ');
+      const harnessFooter = box('#harness-partner-footer');
+      const harnessButtons = document.querySelectorAll('#harness-partner-footer [data-harness-id]').length;
       const bottomStack = box('.FlowerValleyText_cta__3mukC');
       const canvas = box('.FlowerValley_canvas___rS8E canvas');
 
@@ -204,6 +232,7 @@ async function auditProfile(browser, profile) {
         scrollbarW,
         overflowX,
         overflowY,
+        wordmarkStyles,
         homeLink,
         menuBtn,
         aboutLink,
@@ -213,6 +242,8 @@ async function auditProfile(browser, profile) {
         audioBtn,
         audioSvg,
         ctaBtn,
+        harnessFooter,
+        harnessButtons,
         bottomStack,
         canvas,
         cls,
@@ -286,6 +317,68 @@ async function auditProfile(browser, profile) {
         if (b.width < 44 || b.height < 44) {
           failures.push(`${label} touch target < 44px: ${b.width.toFixed(1)}x${b.height.toFixed(1)}`);
         }
+      }
+    }
+
+    // Wordmark transparency / zero shading checks
+    for (const [idx, st] of (loadedMetrics.wordmarkStyles || []).entries()) {
+      if (!st) {
+        failures.push(`Wordmark element missing at index ${idx}`);
+      } else if (
+        st.bg !== 'rgba(0, 0, 0, 0)' ||
+        st.backdrop !== 'none' ||
+        st.boxShadow !== 'none' ||
+        st.textShadow !== 'none'
+      ) {
+        failures.push(
+          `Wordmark shade detected[${idx}]: bg=${st.bg} backdrop=${st.backdrop} box=${st.boxShadow} text=${st.textShadow}`
+        );
+      }
+    }
+
+    // Partner harness footer checks
+    if (!loadedMetrics.harnessFooter || loadedMetrics.harnessButtons !== 9) {
+      failures.push(`Harness footer invalid: buttons=${loadedMetrics.harnessButtons}`);
+    } else {
+      if (loadedMetrics.ctaBtn.bottom + 2 > loadedMetrics.harnessFooter.y) {
+        failures.push(
+          `CTA-Harness footer overlap: gap=${(loadedMetrics.harnessFooter.y - loadedMetrics.ctaBtn.bottom).toFixed(1)}px`
+        );
+      }
+      if (loadedMetrics.harnessFooter.bottom > profile.height - 6) {
+        failures.push(
+          `Harness footer clipped: bottom=${loadedMetrics.harnessFooter.bottom.toFixed(1)} > ${profile.height - 6}`
+        );
+      }
+    }
+
+    // Interactive QuickStart modal flow verification (open -> tab switch -> prompt/copy -> Esc close)
+    if (profile.name === 'laptop-desktop') {
+      await page.click('#harness-partner-footer [data-harness-id="antigravity"]');
+      await page.waitForSelector('#harness-quickstart-modal.is-open', { timeout: 5000 });
+      const modalState = await page.evaluate(() => {
+        const modal = document.querySelector('#harness-quickstart-modal');
+        const extLinks = modal?.querySelectorAll('a[href^="https://"]').length ?? 0;
+        const promptText = modal?.querySelector('.harness-prompt-block')?.textContent ?? '';
+        const copyBtn = modal?.querySelector('[data-copy-kind="prompt"]');
+        return {
+          open: Boolean(modal && !modal.hasAttribute('hidden')),
+          extLinks,
+          hasPalettePrompt: promptText.includes('#03195b') && promptText.includes('npm run verify'),
+          hasCopyBtn: Boolean(copyBtn),
+        };
+      });
+      if (!modalState.open || modalState.extLinks < 2 || !modalState.hasPalettePrompt || !modalState.hasCopyBtn) {
+        failures.push(`QuickStart modal check failed: ${JSON.stringify(modalState)}`);
+      }
+      await page.click('#harness-quickstart-modal [data-harness-tab="codex"]');
+      await page.click('#harness-quickstart-modal [data-copy-kind="prompt"]');
+      await page.keyboard.press('Escape');
+      const modalClosed = await page.evaluate(() =>
+        Boolean(document.querySelector('#harness-quickstart-modal')?.hasAttribute('hidden'))
+      );
+      if (!modalClosed) {
+        failures.push('QuickStart modal did not close on Escape');
       }
     }
 

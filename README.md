@@ -16,7 +16,7 @@
 
 ![BluePatterns AI Procedural 3D Blue Valley Launch Preview](docs/assets/brag-preview.gif)
 
-**[Watch Full 720p30 MP4 Demo](docs/assets/brag-demo.mp4)** · **[Watch VP9 WebM Demo](docs/assets/brag-demo.webm)** · **[Security Audit Report](SECURITY.md)**
+**[Launch Live Interactive Experience](https://sandeep-hipparagi.github.io/blue-ai-valley/)** · **[Watch Full 720p30 MP4 Demo](docs/assets/brag-demo.mp4)** · **[Watch VP9 WebM Demo](docs/assets/brag-demo.webm)** · **[Harness QuickStart](docs/HARNESS_QUICKSTART.md)** · **[Security Audit Report](SECURITY.md)**
 
 </div>
 
@@ -247,6 +247,44 @@ npm run capture:media
 
 ### Security & Supply-Chain Verification
 - Audited workspace source (`src/`, `scripts/`) and `package-lock.json` using **`NVIDIA/SkillSpector` `v2.14.0`** (`0` High/Critical findings; fail-closed blocking applied to bundled third-party agent skills), paired with `npm audit` (`0` vulnerabilities across 58 packages) and automated CI checks for secrets/path leaks. See [SECURITY.md](SECURITY.md) for full details.
+
+---
+
+## Partner Agent Harnesses & QuickStart
+
+`blue-ai-valley` ships with [AGENTS.md](AGENTS.md), an interactive in-app **Operate with Harness** QuickStart footer/modal (`src/config/harnesses.ts` + `src/ui/HarnessPartnerOverlay.ts`), and full CLI onboarding across all **9 partner AI agent harnesses**:
+
+| Partner Harness | Official Site / Docs | Repository | QuickStart CLI |
+| :--- | :--- | :--- | :--- |
+| **OpenAI Codex** | [openai.com/codex](https://openai.com/codex/) | [openai/codex](https://github.com/openai/codex) | `npm i -g @openai/codex && codex` |
+| **Claude Code** | [code.claude.com](https://code.claude.com/docs/en/overview) | [anthropics/claude-code](https://github.com/anthropics/claude-code) | `curl -fsSL https://claude.ai/install.sh \| bash && claude` |
+| **Google Antigravity** | [antigravity.google](https://antigravity.google/) | [Getting Started](https://antigravity.google/docs/getting-started/) | `curl -fsSL https://antigravity.google/cli/install.sh \| bash && agy` |
+| **xAI Grok Harness (`Grok Build`)** | [docs.x.ai/build](https://docs.x.ai/build/overview) | [xai-org/grok-build](https://github.com/xai-org/grok-build) | `curl -fsSL https://x.ai/cli/install.sh \| bash && grok` |
+| **Meta-Harness** | [arXiv:2603.28052](https://arxiv.org/abs/2603.28052) | [stanford-iris-lab/meta-harness](https://github.com/stanford-iris-lab/meta-harness) | `git clone https://github.com/stanford-iris-lab/meta-harness.git` |
+| **OpenCode** | [opencode.ai](https://opencode.ai/) | [anomalyco/opencode](https://github.com/anomalyco/opencode) | `curl -fsSL https://opencode.ai/v2/install \| bash && opencode` |
+| **DeepSeek Harness (`dsh`)** | [deepseek-harness.github.io](https://deepseek-harness.github.io/deepseek-harness/) | [deepseek-ai/deepseek-harness](https://github.com/deepseek-ai/deepseek-harness) | `npx @deepseek-ai/dsh web` |
+| **OpenClaw** | [openclaw.ai](https://openclaw.ai/) | [openclaw/openclaw](https://github.com/openclaw/openclaw) | `git clone https://github.com/openclaw/openclaw.git` |
+| **Hermes Agent** | [hermes-agent.ai](https://hermes-agent.ai/) | [nousresearch/hermes-agent](https://github.com/nousresearch/hermes-agent) | `git clone https://github.com/nousresearch/hermes-agent.git` |
+
+<details>
+<summary>Copy-pasteable Design Architecture & Operate Prompt (for any harness)</summary>
+
+```text
+You are operating inside the BluePatterns AI Interactive 3D WebGL Blue Valley repository (https://github.com/Sandeep-Hipparagi/blue-ai-valley.git).
+
+1. Read AGENTS.md at the repository root and docs/HARNESS_QUICKSTART.md.
+2. Key modules:
+   - src/config/palette.ts: 6-stop atmospheric blue palette (#03195b -> #cbe9fd) & foliage greens (#06150c, #122e19, #244d28).
+   - src/terrain/ValleyTerrain.ts & src/flora/BotanicalScatter.ts: periodic C1 valley heightfield (LOOP_LENGTH = 260) + 67,800 GPU-instanced meshes.
+   - src/camera/SplineCameraRig.ts & src/audio/SpatialValleyAudio.ts: periodic CatmullRom spline camera & Web Audio HRTF soundscape.
+   - src/styles/editorial.css, src/config/harnesses.ts & src/ui/HarnessPartnerOverlay.ts: 3-row 100dvh grid, shade-free header, 9-harness footer & QuickStart modal.
+3. Verify every edit with:
+   npm run typecheck && npm run build && npm run verify
+```
+
+Full per-harness setup instructions live in [docs/HARNESS_QUICKSTART.md](docs/HARNESS_QUICKSTART.md).
+
+</details>
 
 ---
 
