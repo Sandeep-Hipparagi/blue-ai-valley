@@ -35,41 +35,39 @@ function rectCenterY(r) {
   return r.y + r.height / 2;
 }
 
-async function runAudit() {
-  const executablePath = resolveBrowserExecutable();
-  const launchArgs = ['--headless=new', '--enable-webgl', '--ignore-gpu-blocklist'];
-  if (!executablePath) {
-    launchArgs.push('--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader');
-  }
-  const browser = await chromium.launch({
-    executablePath,
-    headless: true,
-    args: launchArgs,
+async function settleFontsAndFrames(page) {
+  await page.evaluate(
+    () =>
+      document.fonts.ready.then(
+        () =>
+          new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(resolve))
+          )
+      )
+  );
+}
+
+async function auditProfile(browser, profile) {
+  const context = await browser.newContext({
+    viewport: { width: profile.width, height: profile.height },
+    hasTouch: profile.isTouch,
+    deviceScaleFactor: profile.isTouch ? 2 : 1,
   });
+  const page = await context.newPage();
 
-  const results = [];
-  let allPassed = true;
+  const consoleErrors = [];
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(msg.text());
+  });
+  page.on('pageerror', (err) => consoleErrors.push(err.message));
 
-  for (const profile of PROFILES) {
-    const context = await browser.newContext({
-      viewport: { width: profile.width, height: profile.height },
-      hasTouch: profile.isTouch,
-      deviceScaleFactor: profile.isTouch ? 2 : 1,
-    });
-    const page = await context.newPage();
-
-    const consoleErrors = [];
-    page.on('console', (msg) => {
-      if (msg.type() === 'error') consoleErrors.push(msg.text());
-    });
-    page.on('pageerror', (err) => consoleErrors.push(err.message));
-
+  try {
     // -----------------------------------------------------------------------
     // 1. PRE-LOAD STATE AUDIT (?holdPreloader=1)
     // -----------------------------------------------------------------------
     await page.goto(`${BASE_URL}/?holdPreloader=1`, { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('.Loader_spinnerWrapper__n5mpi', { timeout: 10000 });
-    await page.waitForTimeout(900);
+    await page.waitForSelector('.Loader_spinnerWrapper__n5mpi', { timeout: 15000 });
+    await settleFontsAndFrames(page);
 
     const preloadMetrics = await page.evaluate(() => {
       const vw = window.innerWidth;
@@ -130,11 +128,11 @@ async function runAudit() {
     });
 
     await page.goto(`${BASE_URL}/`, { waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => window.__valleySceneReady === true, { timeout: 25000 });
+    await page.waitForFunction(() => window.__valleySceneReady === true, { timeout: 30000 });
     await page.waitForFunction(() => !document.querySelector('.Loader_loader__iUG7H'), {
-      timeout: 15000,
+      timeout: 20000,
     });
-    await page.waitForTimeout(900);
+    await settleFontsAndFrames(page);
 
     const loadedMetrics = await page.evaluate(() => {
       const vw = window.innerWidth;
@@ -284,9 +282,7 @@ async function runAudit() {
       failures.push(`Console errors: ${consoleErrors.join(' | ')}`);
     }
 
-    if (failures.length > 0) allPassed = false;
-
-    results.push({
+    return {
       profile: profile.name,
       viewport: `${profile.width}x${profile.height}`,
       pass: failures.length === 0,
@@ -297,12 +293,39 @@ async function runAudit() {
       fps: loadedMetrics.debugMetrics?.fps ?? null,
       drawCalls: loadedMetrics.debugMetrics?.drawCalls ?? null,
       failures,
-    });
-
+    };
+  } finally {
     await context.close();
   }
+}
 
+async function runAudit() {
+  const executablePath = resolveBrowserExecutable();
+  const launchArgs = ['--headless=new', '--enable-webgl', '--ignore-gpu-blocklist'];
+  if (!executablePath) {
+    launchArgs.push('--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader');
+  }
+  const browser = await chromium.launch({
+    executablePath,
+    headless: true,
+    args: launchArgs,
+  });
+
+  const concurrency = Math.max(1, Math.min(4, Number(process.env.AUDIT_CONCURRENCY) || 3));
+  const results = new Array(PROFILES.length);
+  let nextIdx = 0;
+
+  async function worker() {
+    while (nextIdx < PROFILES.length) {
+      const idx = nextIdx++;
+      results[idx] = await auditProfile(browser, PROFILES[idx]);
+    }
+  }
+
+  await Promise.all(Array.from({ length: concurrency }, () => worker()));
   await browser.close();
+
+  const allPassed = results.every((r) => r.pass);
   console.log(JSON.stringify({ allPassed, results }, null, 2));
   if (!allPassed) process.exit(1);
 }
